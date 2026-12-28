@@ -1,0 +1,20 @@
+# Kredensial (wajib tidak masuk GitHub)
+.env
+.env.*
+!.env.example
+
+# Python
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+
+# Database lokal
+*.db
+*.sqlite3
+
+# Editor & OS
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
