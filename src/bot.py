@@ -2,6 +2,7 @@
 
 import telebot
 
+import petugas
 from config import TOKEN
 from database import siapkan_database
 
@@ -18,6 +19,9 @@ DAFTAR_PERINTAH = (
 @bot.message_handler(commands=["start"])
 def kirim_sapaan(message):
     bot.reply_to(message, f"Halo! Saya bot Unit Produksi.\n\n{DAFTAR_PERINTAH}")
+
+
+petugas.daftarkan(bot)
 
 
 # Harus tetap paling bawah: menangkap semua pesan yang tidak cocok dengan handler di atasnya
