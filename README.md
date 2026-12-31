@@ -3,7 +3,7 @@
 Bot Telegram untuk layanan pelanggan otomatis dan pengelolaan stok sederhana bagi UMKM.
 Proyek Gamelab Indonesia: Otomasi Bot Layanan Pelanggan UMKM.
 
-**Mitra:** _belum ditentukan_
+**Mitra:** Unit Produksi SMKIT Ihsanul Fikri
 
 ## Teknologi
 
@@ -35,6 +35,14 @@ Copy-Item .env.example .env
 
 Isi `TELEGRAM_BOT_TOKEN` di `.env` dengan token dari [@BotFather](https://t.me/BotFather).
 File `.env` tidak boleh di-commit.
+
+## Menjalankan bot
+
+```powershell
+python src/bot.py
+```
+
+Database `bot_up.db` dibuat otomatis saat bot pertama kali dijalankan.
 
 ## Alur kerja Git
 
