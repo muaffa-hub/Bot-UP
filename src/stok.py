@@ -4,39 +4,49 @@ from database import LEMBAR_PER_RIM, buka_database, sekarang
 from hitung import format_jumlah
 
 
-def ubah_stok(nama, jenis, jumlah, petugas_id):
-    """Ubah stok dan catat mutasinya. Jenis: 'masuk', 'keluar', atau 'gagal'.
+def ambil_barang(db, nama):
+    """Cari barang yang masih aktif. ValueError kalau tidak ada."""
+    barang = db.execute("SELECT * FROM produk WHERE nama = ? AND aktif = 1", (nama,)).fetchone()
+    if barang is None:
+        raise ValueError(f"Barang '{nama}' tidak ditemukan. Ketik /stok untuk melihat nama barang.")
+    return barang
 
-    Mengembalikan pesan untuk petugas. ValueError muncul kalau barang
-    tidak ada atau stoknya kurang.
-    """
+
+def simpan_mutasi(db, barang, jenis, jumlah, petugas_id, keterangan=None):
+    """Ubah stok, catat mutasinya, lalu kembalikan stok baru. ValueError kalau stok kurang."""
+    if jenis == "masuk":
+        stok_baru = barang["stok"] + jumlah
+    else:
+        stok_baru = barang["stok"] - jumlah
+    if stok_baru < 0:
+        sisa = format_jumlah(barang["stok"], barang["satuan"])
+        raise ValueError(f"Stok tidak cukup. Sisa stok {barang['nama']} {sisa}.")
+
+    db.execute("UPDATE produk SET stok = ? WHERE id = ?", (stok_baru, barang["id"]))
+    db.execute(
+        "INSERT INTO mutasi_stok (produk_id, jenis, jumlah, petugas_id, waktu, keterangan) VALUES (?, ?, ?, ?, ?, ?)",
+        (barang["id"], jenis, jumlah, petugas_id, sekarang().isoformat(timespec="seconds"), keterangan),
+    )
+    return stok_baru
+
+
+def peringatan(barang, stok_baru):
+    """Kalimat tambahan kalau stok sudah menyentuh batas minimum."""
+    if stok_baru <= barang["batas_minimum"]:
+        return f"\nPeringatan: stok {barang['nama']} menipis."
+    return ""
+
+
+def ubah_stok(nama, jenis, jumlah, petugas_id):
+    """Catat barang 'masuk', 'keluar', atau 'gagal'. Mengembalikan pesan untuk petugas."""
     with buka_database() as db:
         # Kunci database supaya dua petugas tidak mengubah stok bersamaan
         db.execute("BEGIN IMMEDIATE")
-        produk = db.execute(
-            "SELECT * FROM produk WHERE nama = ? AND aktif = 1", (nama,)
-        ).fetchone()
-        if produk is None:
-            raise ValueError(f"Barang '{nama}' tidak ditemukan. Ketik /stok untuk melihat nama barang.")
-
-        satuan = produk["satuan"]
-        if jenis == "masuk":
-            if satuan == "lembar":
-                jumlah = jumlah * LEMBAR_PER_RIM  # kertas masuk dihitung per rim
-            stok_baru = produk["stok"] + jumlah
-        else:
-            stok_baru = produk["stok"] - jumlah
-            if stok_baru < 0:
-                sisa = format_jumlah(produk["stok"], satuan)
-                raise ValueError(f"Stok tidak cukup. Sisa stok {nama} {sisa}.")
-
-        db.execute("UPDATE produk SET stok = ? WHERE id = ?", (stok_baru, produk["id"]))
-        db.execute(
-            "INSERT INTO mutasi_stok (produk_id, jenis, jumlah, petugas_id, waktu) VALUES (?, ?, ?, ?, ?)",
-            (produk["id"], jenis, jumlah, petugas_id, sekarang().isoformat(timespec="seconds")),
-        )
+        barang = ambil_barang(db, nama)
+        satuan = barang["satuan"]
+        if jenis == "masuk" and satuan == "lembar":
+            jumlah = jumlah * LEMBAR_PER_RIM  # kertas masuk dihitung per rim
+        stok_baru = simpan_mutasi(db, barang, jenis, jumlah, petugas_id)
 
     pesan = f"Tercatat: {nama} {jenis} {format_jumlah(jumlah, satuan)}. Sisa stok {format_jumlah(stok_baru, satuan)}."
-    if stok_baru <= produk["batas_minimum"]:
-        pesan += f"\nPeringatan: stok {nama} menipis."
-    return pesan
+    return pesan + peringatan(barang, stok_baru)
