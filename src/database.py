@@ -2,12 +2,14 @@
 
 import sqlite3
 from contextlib import contextmanager
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
 DB_PATH = Path(__file__).resolve().parent.parent / "bot_up.db"
 
 LEMBAR_PER_RIM = 500
 UKURAN_BAJU = ["s", "m", "l", "xl"]
+WIB = timezone(timedelta(hours=7))
 
 TABEL = """
 CREATE TABLE IF NOT EXISTS produk (
@@ -46,6 +48,11 @@ CREATE TABLE IF NOT EXISTS cetak (
     waktu           TEXT NOT NULL
 );
 """
+
+
+def sekarang():
+    """Waktu saat ini dalam WIB."""
+    return datetime.now(WIB)
 
 
 @contextmanager
